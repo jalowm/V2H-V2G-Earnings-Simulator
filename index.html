@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>V2H/V2G Earnings Simulator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.plot.ly/plotly-2.26.0.min.js"></script>
+    <style>
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 6px;
+            background: #d3d3d3;
+            outline: none;
+            border-radius: 5px;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            background: #2563eb;
+            cursor: pointer;
+            border-radius: 50%;
+        }
+        input[type="range"]::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            background: #2563eb;
+            cursor: pointer;
+            border-radius: 50%;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-green-50 min-h-screen p-6">
+    <div class="max-w-7xl mx-auto">
+        <header class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-gray-800 mb-2">⚡ V2H/V2G Earnings Simulator</h1>
+            <p class="text-gray-600">Calculate your potential savings from bidirectional EV charging</p>
+        </header>
+
+        <div class="grid md:grid-cols-3 gap-6 mb-8">
+            <div class="bg-white rounded-lg shadow-lg p-6">
+                <h3 class="font-semibold text-gray-700 mb-2">💵 Daily Savings</h3>
+                <p id="dailySavings" class="text-3xl font-bold text-green-600">$0.00</p>
+            </div>
+            <div class="bg-white rounded-lg shadow-lg p-6">
+                <h3 class="font-semibold text-gray-700 mb-2">📈 Annual Savings</h3>
+                <p id="annualSavings" class="text-3xl font-bold text-blue-600">$0.00</p>
+            </div>
+            <div class="bg-white rounded-lg shadow-lg p-6">
+                <h3 class="font-semibold text-gray-700 mb-2">⏱️ Payback Period</h3>
+                <p id="paybackYears" class="text-3xl font-bold text-orange-600">0 years</p>
+            </div>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-6 mb-8">
+            <div class="bg-white rounded-lg shadow-lg p-6">
+                <h2 class="text-xl font-bold mb-4 text-gray-800">🚗 Vehicle Settings</h2>
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">
+                            Battery Capacity: <span id="batteryCapacityLabel">75</span> kWh
+                        </label>
+                        <input type="range" id="batteryCapacity" min="40" max="150" value="75" class="w-full">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">
+                            Usable Battery: <span id="usablePercentLabel">80</span>%
+                        </label>
+                        <input type="range" id="usablePercent" min="50" max="90" value="80" class="w-full">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">
+                            Daily Driving Need: <span id="dailyDrivingLabel">10</span> kWh
+                        </label>
+                        <input type="range" id="dailyDriving" min="10" max="100" value="10" class="w-full">
+                    </div>
+                    <div class="pt-2 pb-4 border-b">
+                        <p class="text-sm text-gray-600">
+                            Available for home: <span id="availableCapacity" class="font-semibold text-green-600">0</span> kWh
+                        </p>
+                    </div>
+                    
+                    <div class="pt-4">
+                        <div class="flex items-center mb-3">
+                            <input type="checkbox" id="includeFuel" class="w-4 h-4 text-blue-600 rounded">
+                            <label for="includeFuel" class="ml-2 text-sm font-medium text-gray-700">
+                                Include fuel savings in ROI
+                            </label>
+                        </div>
+                        <div id="fuelSection" style="display: none;" class="space-y-3 pl-6 border-l-2 border-blue-200">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">
+                                    Gas Price: $<span id="gasPriceLabel">3.50</span>/gallon
+                                </label>
+                                <input type="range" id="gasPrice" min="2.00" max="6.00" step="0.10" value="3.50" class="w-full">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">
+                                    MPG of Replaced Vehicle: <span id="mpgLabel">25</span> MPG
+                                </label>
+                                <input type="range" id="mpg" min="15" max="50" value="25" class="w-full">
+                            </div>
+                            <div class="bg-green-50 p-2 rounded">
+                                <p class="text-xs text-gray-600">
+                                    Daily fuel savings: <span id="dailyFuelSavings" class="font-semibold text-green-700">$0.00</span>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-lg shadow-lg p-6">
+                <h2 class="text-xl font-bold mb-4 text-gray-800">⚡ Energy Rates & Usage</h2>
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">
+                            Peak Rate: $<span id="peakRateLabel">0.35</span>/kWh
+                        </label>
+                        <input type="range" id="peakRate" min="0.10" max="0.75" step="0.01" value="0.35" class="w-full">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">
+                            Off-Peak Rate: $<span id="offPeakRateLabel">0.12</span>/kWh
+                        </label>
+                        <input type="range" id="offPeakRate" min="0" max="0.45" step="0.01" value="0.12" class="w-full">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">
+                            Peak Hours per Day: <span id="peakHoursLabel">6</span>h
+                        </label>
+                        <input type="range" id="peakHours" min="2" max="12" value="6" class="w-full">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">
+                            Home Peak Energy Usage: <span id="homePeakEnergyLabel">18</span> kWh
+                        </label>
+                        <input type="range" id="homePeakEnergy" min="5" max="50" value="18" class="w-full">
+                        <p class="text-xs text-gray-500 mt-1">Total energy used during all peak hours</p>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">
+                            V2G Compensation Rate: $<span id="v2gRateLabel">0.10</span>/kWh
+                        </label>
+                        <input type="range" id="v2gRate" min="0.02" max="0.30" step="0.01" value="0.10" class="w-full">
+                        <p class="text-xs text-gray-500 mt-1">What your utility pays for V2G services</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-6 mb-8">
+            <div class="bg-white rounded-lg shadow-lg p-6">
+                <h2 class="text-xl font-bold mb-4 text-gray-800">💰 Equipment & Mode</h2>
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">
+                            V2H/V2G Equipment Cost: $<span id="equipmentCostLabel">4000</span>
+                        </label>
+                        <input type="range" id="equipmentCost" min="2000" max="10000" step="500" value="4000" class="w-full">
+                        <p class="text-xs text-gray-500 mt-1">Charger and installation costs</p>
+                    </div>
+                    <div class="border-t pt-4">
+                        <div class="flex items-center mb-3">
+                            <input type="checkbox" id="includeVehicle" class="w-4 h-4 text-blue-600 rounded">
+                            <label for="includeVehicle" class="ml-2 text-sm font-medium text-gray-700">
+                                Include vehicle cost in payback calculation
+                            </label>
+                        </div>
+                        <div id="vehicleCostSection" style="display: none;">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">
+                                Vehicle Cost: $<span id="vehicleCostLabel">0</span>
+                            </label>
+                            <input type="range" id="vehicleCost" min="0" max="100000" step="5000" value="0" class="w-full">
+                            <p class="text-xs text-gray-500 mt-1">Total EV purchase price or premium over non-EV</p>
+                        </div>
+                        <div class="mt-3 p-3 bg-blue-50 rounded-lg">
+                            <p class="text-sm font-medium text-gray-700">
+                                Total Investment: <span id="totalInvestment" class="text-blue-600 font-bold">$4,000</span>
+                            </p>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Operation Mode</label>
+                        <div class="flex gap-4">
+                            <button id="v2hBtn" class="flex-1 py-2 px-4 rounded-lg font-medium bg-blue-600 text-white">
+                                🏠 V2H
+                            </button>
+                            <button id="v2gBtn" class="flex-1 py-2 px-4 rounded-lg font-medium bg-gray-200 text-gray-700">
+                                ⚡ V2G
+                            </button>
+                        </div>
+                        <p id="modeDescription" class="text-xs text-gray-500 mt-2">
+                            Use EV battery to power home during peak hours
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-lg shadow-lg p-6">
+                <h2 class="text-xl font-bold mb-4 text-gray-800">📊 Savings Summary</h2>
+                <div class="space-y-4">
+                    <div class="text-center py-4 border-b">
+                        <p id="monthlySavings" class="text-4xl font-bold text-green-600 mb-1">$0.00</p>
+                        <p class="text-gray-600">per month</p>
+                    </div>
+                    <div class="text-center py-4">
+                        <p id="annualSavings2" class="text-4xl font-bold text-blue-600 mb-1">$0.00</p>
+                        <p class="text-gray-600">per year</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-lg p-6">
+            <h2 class="text-xl font-bold mb-4 text-gray-800">Yearly Breakdown to Break-Even</h2>
+            <div id="breakdownChart"></div>
+            <p id="breakdownNote" class="text-sm text-gray-600 mt-4 text-center"></p>
+        </div>
+
+        <footer class="mt-8 text-center text-sm text-gray-600">
+            <p>Calculations are estimates based on your inputs. Actual savings may vary based on usage patterns, weather, and local utility programs.</p>
+        </footer>
+    </div>
+
+    <script>
+        let mode = 'v2h';
+
+        function calculate() {
+            const batteryCapacity = parseFloat(document.getElementById('batteryCapacity').value);
+            const usablePercent = parseFloat(document.getElementById('usablePercent').value);
+            const dailyDriving = parseFloat(document.getElementById('dailyDriving').value);
+            const peakRate = parseFloat(document.getElementById('peakRate').value);
+            const offPeakRate = parseFloat(document.getElementById('offPeakRate').value);
+            const homePeakEnergy = parseFloat(document.getElementById('homePeakEnergy').value);
+            const v2gRate = parseFloat(document.getElementById('v2gRate').value);
+            const equipmentCost = parseFloat(document.getElementById('equipmentCost').value);
+            const includeVehicle = document.getElementById('includeVehicle').checked;
+            const vehicleCost = parseFloat(document.getElementById('vehicleCost').value);
+            const includeFuel = document.getElementById('includeFuel').checked;
+            const gasPrice = parseFloat(document.getElementById('gasPrice').value);
+            const mpg = parseFloat(document.getElementById('mpg').value);
+
+            const usableCapacity = (batteryCapacity * usablePercent) / 100;
+            const availableForHome = usableCapacity - dailyDriving;
+
+            if (availableForHome <= 0) {
+                document.getElementById('dailySavings').textContent = '$0.00';
+                document.getElementById('annualSavings').textContent = '$0.00';
+                document.getElementById('annualSavings2').textContent = '$0.00';
+                document.getElementById('monthlySavings').textContent = '$0.00';
+                document.getElementById('paybackYears').textContent = '0 years';
+                document.getElementById('availableCapacity').textContent = '0';
+                return;
+            }
+
+            document.getElementById('availableCapacity').textContent = availableForHome.toFixed(1);
+
+            let v2hSavings = 0;
+            if (mode === 'v2h') {
+                const peakEnergyFromEV = Math.min(availableForHome, homePeakEnergy);
+                v2hSavings = peakEnergyFromEV * (peakRate - offPeakRate);
+            } else {
+                v2hSavings = availableForHome * (v2gRate - offPeakRate);
+            }
+
+            let fuelSavings = 0;
+            if (includeFuel) {
+                const dailyMiles = dailyDriving * 3.5;
+                const gallonsUsed = dailyMiles / mpg;
+                const gasCost = gallonsUsed * gasPrice;
+                const evChargingCost = dailyDriving * offPeakRate;
+                fuelSavings = gasCost - evChargingCost;
+                document.getElementById('dailyFuelSavings').textContent = '$' + fuelSavings.toFixed(2);
+            }
+
+            const dailySavings = v2hSavings + fuelSavings;
+            const monthlySavings = dailySavings * 30;
+            const annualSavings = dailySavings * 365;
+            const totalInvestment = includeVehicle ? equipmentCost + vehicleCost : equipmentCost;
+            const paybackYears = totalInvestment / annualSavings;
+
+            document.getElementById('dailySavings').textContent = '$' + dailySavings.toFixed(2);
+            document.getElementById('monthlySavings').textContent = '$' + monthlySavings.toFixed(2);
+            document.getElementById('annualSavings').textContent = '$' + annualSavings.toFixed(2);
+            document.getElementById('annualSavings2').textContent = '$' + annualSavings.toFixed(2);
+            document.getElementById('paybackYears').textContent = paybackYears.toFixed(1) + ' years';
+            document.getElementById('totalInvestment').textContent = '$' + totalInvestment.toLocaleString();
+
+            updateCharts(annualSavings, totalInvestment, paybackYears);
+        }
+
+        function updateCharts(annualSavings, totalInvestment, paybackYears) {
+            const breakEvenYear = Math.ceil(paybackYears);
+            const yearsToShow = Math.min(breakEvenYear + 2, 20);
+            const breakdownYears = [];
+            const cumulativeBreakdown = [];
+            const netBreakdown = [];
+
+            for (let year = 1; year <= yearsToShow; year++) {
+                breakdownYears.push('Year ' + year);
+                cumulativeBreakdown.push(annualSavings * year);
+                netBreakdown.push(annualSavings * year - totalInvestment);
+            }
+
+            Plotly.newPlot('breakdownChart', [
+                {
+                    x: breakdownYears,
+                    y: cumulativeBreakdown,
+                    name: 'Cumulative Savings',
+                    type: 'bar',
+                    marker: { color: '#3b82f6' }
+                },
+                {
+                    x: breakdownYears,
+                    y: netBreakdown,
+                    name: 'Amount Until Break-Even',
+                    type: 'bar',
+                    marker: { color: '#f59e0b' }
+                }
+            ], {
+                xaxis: { title: '' },
+                yaxis: { title: 'Amount ($)' },
+                height: 300,
+                margin: { t: 20 },
+                showlegend: false
+            }, { responsive: true });
+
+            document.getElementById('breakdownNote').textContent = 
+                `Showing years 1 through break-even point (${paybackYears.toFixed(1)} years) plus 2 additional years`;
+        }
+
+        document.querySelectorAll('input[type="range"]').forEach(input => {
+            input.addEventListener('input', function() {
+                document.getElementById(this.id + 'Label').textContent = 
+                    this.step === '0.01' ? parseFloat(this.value).toFixed(2) : 
+                    this.id === 'vehicleCost' ? parseFloat(this.value).toLocaleString() : this.value;
+                calculate();
+            });
+        });
+
+        document.getElementById('includeVehicle').addEventListener('change', function() {
+            document.getElementById('vehicleCostSection').style.display = this.checked ? 'block' : 'none';
+            calculate();
+        });
+
+        document.getElementById('includeFuel').addEventListener('change', function() {
+            document.getElementById('fuelSection').style.display = this.checked ? 'block' : 'none';
+            calculate();
+        });
+
+        document.getElementById('v2hBtn').addEventListener('click', function() {
+            mode = 'v2h';
+            this.className = 'flex-1 py-2 px-4 rounded-lg font-medium bg-blue-600 text-white';
+            document.getElementById('v2gBtn').className = 'flex-1 py-2 px-4 rounded-lg font-medium bg-gray-200 text-gray-700';
+            document.getElementById('modeDescription').textContent = 'Use EV battery to power home during peak hours';
+            calculate();
+        });
+
+        document.getElementById('v2gBtn').addEventListener('click', function() {
+            mode = 'v2g';
+            this.className = 'flex-1 py-2 px-4 rounded-lg font-medium bg-green-600 text-white';
+            document.getElementById('v2hBtn').className = 'flex-1 py-2 px-4 rounded-lg font-medium bg-gray-200 text-gray-700';
+            document.getElementById('modeDescription').textContent = 'Sell power back to grid during peak demand';
+            calculate();
+        });
+
+        calculate();
+    </script>
+</body>
+</html>
